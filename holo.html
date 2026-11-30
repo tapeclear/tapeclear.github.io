@@ -209,6 +209,14 @@ box-shadow:0 0 12px #8fd8f5;opacity:0;transition:opacity .15s;z-index:2}
   .pbtn{width:40px;height:40px}.pbtn.main{width:50px;height:50px}
   .switch{width:64px}.deck{gap:6px}
 }
+
+/* ===== 音量增益按钮 20261130a（色号取自 .pbtn 底座 / .knob 青色 #cff0ff·rgba(140,220,255,.5)） ===== */
+.gainbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;width:44px;height:24px;border-radius:6px;background:linear-gradient(180deg,#1a2f4a,#0a1626);border:1px solid #2a4a6e;color:#cff0ff;font-size:8px;letter-spacing:1px;cursor:pointer;font-family:inherit;box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 1px 0 rgba(159,220,245,.15);}
+.gainbtn .gled{width:5px;height:5px;border-radius:50%;background:rgba(74,112,150,.7);transition:background .15s,box-shadow .15s;}
+.gainbtn.on{color:#cff0ff;border-color:#467aa8;box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 0 9px rgba(140,220,255,.5);}
+.gainbtn.on .gled{background:#cff0ff;box-shadow:0 0 6px rgba(140,220,255,.7);}
+.gaincol{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;}
+@media (pointer:coarse){.gainbtn{display:none !important;}}
 </style>
 </head>
 <body style="visibility:hidden">
@@ -256,7 +264,7 @@ box-shadow:0 0 12px #8fd8f5;opacity:0;transition:opacity .15s;z-index:2}
 <div id="toast"></div>
 <div id="zoom"><div class="big"></div></div>
 <audio id="au"></audio>
-<script src="data.js?v=20261126a"></script>
+<script src="data.js?v=20261130a"></script>
 
 <!-- 实体操作台 -->
 <div id="console">
@@ -279,7 +287,7 @@ box-shadow:0 0 12px #8fd8f5;opacity:0;transition:opacity .15s;z-index:2}
       <div class="rail"></div>
       <div class="knob" id="vknob"></div>
       <div class="cap">VOL</div>
-    </div>
+    </div><div class="gaincol"><button type="button" class="gainbtn" data-g="1.5" title="音量增益 1.5 倍（仅电脑端显示）"><span class="gled"></span>×1.5</button><button type="button" class="gainbtn" data-g="2" title="音量增益 2 倍（仅电脑端显示）"><span class="gled"></span>×2.0</button></div>
   </div>
 </div>
 
@@ -516,7 +524,7 @@ cvEl.addEventListener('touchend',lpEnd);cvEl.addEventListener('mouseup',lpEnd);c
 zoom.addEventListener('click',lpEnd);
 
 /* ---- 真频谱联动 ---- */
-let actx=null,analyser=null,fdata=null,audioWired=false;
+let actx=null,analyser=null,fdata=null,audioWired=false,masterGain=null,gComp=null,masterLevel=1;
 function initAudio(){
   /* 本地直接打开（file://）时浏览器不允许接音效通道，直接绕开保证出声；部署上网后自动启用 */
   if(location.protocol==='file:'){actx=null;analyser=null;fdata=null;audioWired=false;return;}
@@ -527,9 +535,11 @@ function initAudio(){
   }
   try{
     const src=actx.createMediaElementSource(au);
+      masterGain = actx.createGain(); masterGain.gain.value = masterLevel;
+      gComp = actx.createDynamicsCompressor(); gComp.threshold.value = -8; gComp.knee.value = 20; gComp.ratio.value = 12; gComp.attack.value = 0.003; gComp.release.value = 0.25;
     analyser=actx.createAnalyser();
     analyser.fftSize=256;
-    src.connect(analyser);
+    src.connect(masterGain); masterGain.connect(gComp); gComp.connect(analyser);
     analyser.connect(actx.destination);
     fdata=new Uint8Array(analyser.frequencyBinCount);
     audioWired=true;
@@ -537,6 +547,20 @@ function initAudio(){
     try{src.connect(actx.destination);audioWired=true;}catch(e2){}
   }
 }
+/* ===== 音量增益 20261130a：×1.5 / ×2.0 双开关（互斥，默认关=原音量；接入现有音频链路） ===== */
+var gainBtns = document.querySelectorAll('.gainbtn');
+gainBtns.forEach(function(b){
+  b.addEventListener('click', function(){
+    initAudio();
+    if (!actx || !masterGain) return;
+    if (actx.state === 'suspended') actx.resume();
+    var wasOn = b.classList.contains('on');
+    gainBtns.forEach(function(x){ x.classList.remove('on'); });
+    if (wasOn) { masterLevel = 1; } else { b.classList.add('on'); masterLevel = parseFloat(b.getAttribute('data-g')); }
+    masterGain.gain.value = masterLevel;
+  });
+});
+
 function spectrumLoop(){
   requestAnimationFrame(spectrumLoop);
   const wb=document.getElementById('wavebox');

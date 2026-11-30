@@ -103,10 +103,18 @@ header .sub{font-size:11px}
 .boot .word{font-size:19px}
 .hint{font-size:11px}
 }
+
+/* ===== 音量增益按钮 20261130a（色号取自 .cam-key 基类 / #d0342c 顶盖红点） ===== */
+.gainbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;width:54px;height:29px;border-radius:15px;background:linear-gradient(180deg,#2e2e2e,#1a1a1a);border:1px solid #000;color:#c2c2c2;font-family:ui-monospace,monospace;font-size:9px;letter-spacing:1px;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);}
+.gainbtn .gled{width:5px;height:5px;border-radius:50%;background:rgba(194,194,194,.35);transition:background .15s,box-shadow .15s;}
+.gainbtn.on{color:#d0342c;box-shadow:0 2px 5px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14),0 0 7px rgba(208,52,44,.55);}
+.gainbtn.on .gled{background:#d0342c;box-shadow:0 0 5px #d0342c;}
+.gaincol{display:flex;flex-direction:column;gap:6px;align-items:center;}
+@media (pointer:coarse){.gainbtn{display:none !important;}}
 </style>
 </head>
 <body>
-<script src="data.js?v=20261127c"></script>
+<script src="data.js?v=20261130a"></script>
 <script>
 /* ══════════════════════════════════════════════════
    ★ 歌曲配置区 ★
@@ -165,7 +173,7 @@ const SONGS = (window.PLAYLIST || []).map(function(s){
       <button class="cam-key" id="csDisp">DISP</button>
       <button class="cam-key" id="csPrev">PREV</button>
       <button class="cam-key" id="csNext">NEXT</button>
-      <button class="cam-key" id="csMode" title="点按 = 循环模式 · 长按 = 声道宽度">LOOP</button>
+      <button class="cam-key" id="csMode" title="点按 = 循环模式 · 长按 = 声道宽度">LOOP</button><div class="gaincol"><button type="button" class="gainbtn" data-g="1.5" title="音量增益 1.5 倍（仅电脑端显示）"><span class="gled"></span>×1.5</button><button type="button" class="gainbtn" data-g="2" title="音量增益 2 倍（仅电脑端显示）"><span class="gled"></span>×2.0</button></div>
     </div>
   </div>
   <div class="cam-foot">
@@ -181,7 +189,7 @@ const SONGS = (window.PLAYLIST || []).map(function(s){
 const $ = id => document.getElementById(id);
 const audio = new Audio();
 audio.preload = "metadata";
-let idx = 0, mode = 0, disp = 0, raf = null, actx = null, analyser = null, fdata = null;
+let idx = 0, mode = 0, disp = 0, raf = null, actx = null, analyser = null, fdata = null, masterGain = null, gComp = null, masterLevel = 1;
 const MODES = [["LOOP-A","A"],["LOOP-1","1"],["RND","RND"]];
 const specC = $("csSpec"), sg = specC.getContext("2d");
 /* ---------- 占位封面（未填 cover 时显示歌名） ---------- */
@@ -301,6 +309,8 @@ function ensureGraph(){
   try{
     actx = new (window.AudioContext || window.webkitAudioContext)();
     const srcN = actx.createMediaElementSource(audio);
+      masterGain = actx.createGain(); masterGain.gain.value = masterLevel;
+      gComp = actx.createDynamicsCompressor(); gComp.threshold.value = -8; gComp.knee.value = 20; gComp.ratio.value = 12; gComp.attack.value = 0.003; gComp.release.value = 0.25;
     const split = actx.createChannelSplitter(2);
     const merge = actx.createChannelMerger(2);
     const mid = actx.createGain(); mid.gain.value = 0.5;
@@ -318,7 +328,7 @@ function ensureGraph(){
     mid.connect(oR1); inv.connect(oR2);
     oL1.connect(merge, 0, 0); oL2.connect(merge, 0, 0);
     oR1.connect(merge, 0, 1); oR2.connect(merge, 0, 1);
-    srcN.connect(split);
+    srcN.connect(masterGain); masterGain.connect(gComp); gComp.connect(split);
     merge.connect(actx.destination);
     analyser = actx.createAnalyser();
     analyser.fftSize = 64;
@@ -326,6 +336,20 @@ function ensureGraph(){
     merge.connect(analyser);
   }catch(e){ actx = null; analyser = null; }
 }
+/* ===== 音量增益 20261130a：×1.5 / ×2.0 双开关（互斥，默认关=原音量；接入现有音频链路） ===== */
+var gainBtns = document.querySelectorAll('.gainbtn');
+gainBtns.forEach(function(b){
+  b.addEventListener('click', function(){
+    ensureGraph();
+    if (!actx || !masterGain) return;
+    if (actx.state === 'suspended') actx.resume();
+    var wasOn = b.classList.contains('on');
+    gainBtns.forEach(function(x){ x.classList.remove('on'); });
+    if (wasOn) { masterLevel = 1; } else { b.classList.add('on'); masterLevel = parseFloat(b.getAttribute('data-g')); }
+    masterGain.gain.value = masterLevel;
+  });
+});
+
 /* ---------- 频谱（本地打开走模拟动画，部署后自动变真频谱） ---------- */
 function startSpec(){ if(raf) return; const loop = ()=>{ drawSpec(); raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop); }
 function stopSpec(){ if(raf){ cancelAnimationFrame(raf); raf = null; } drawFlat(); }

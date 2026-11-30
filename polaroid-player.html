@@ -110,9 +110,17 @@ header .sub{margin-top:7px;font-size:13px;color:#8d8b85}
   .shutter-btn::after{inset:8px}
   .hint{font-size:11px}
 }
+
+/* ===== 音量增益按钮 20261130a（色号取自 .pwr-btn 基类 / #e2cb9d LCD 暖色） ===== */
+.gainbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;height:20px;border-radius:10px;background:linear-gradient(180deg,#3e3e41,#232326);border:1px solid #000;color:#cfcfcf;font-size:8px;letter-spacing:1px;cursor:pointer;padding:0 9px;font-family:inherit;box-shadow:0 2px 4px rgba(0,0,0,.4);}
+.gainbtn .gled{width:5px;height:5px;border-radius:50%;background:rgba(207,207,207,.35);transition:background .15s,box-shadow .15s;}
+.gainbtn.on{color:#e2cb9d;box-shadow:0 2px 4px rgba(0,0,0,.4),0 0 6px rgba(226,203,157,.45);}
+.gainbtn.on .gled{background:#e2cb9d;box-shadow:0 0 5px #e2cb9d;}
+.gainrow{display:inline-flex;gap:6px;align-items:center;margin-right:8px;}
+@media (pointer:coarse){.gainbtn{display:none !important;}}
 </style>
 </head>
-<script src="data.js?v=20261126a"></script>
+<script src="data.js?v=20261130a"></script>
 <body>
 
 <script>
@@ -194,7 +202,7 @@ const USE_REAL_SPECTRUM = true;
 
     <div class="pol-foot">
       <span class="pol-brand">INSTA-50</span>
-      <span class="r"><span class="slogan">instant music</span><button class="pwr-btn" id="pwrBtn" title="重播开机动画">PWR</button></span>
+      <span class="r"><span class="slogan">instant music</span><span class="gainrow"><button type="button" class="gainbtn" data-g="1.5" title="音量增益 1.5 倍（仅电脑端显示）"><span class="gled"></span>×1.5</button><button type="button" class="gainbtn" data-g="2" title="音量增益 2 倍（仅电脑端显示）"><span class="gled"></span>×2.0</button></span><button class="pwr-btn" id="pwrBtn" title="重播开机动画">PWR</button></span>
     </div>
   </div>
 
@@ -206,7 +214,7 @@ const USE_REAL_SPECTRUM = true;
 const $ = id => document.getElementById(id);
 const audio = new Audio();
 audio.preload = "metadata";
-let idx = 0, mode = 0, raf = null, actx = null, analyser = null, fdata = null;
+let idx = 0, mode = 0, raf = null, actx = null, analyser = null, fdata = null, masterGain = null, gComp = null, masterLevel = 1;
 const MODES = ["LOOP-A", "LOOP-1", "RND"];
 const PH = [["#2e6e4e","#e9e4d5"],["#4a2a6a","#f2e8ff"],["#e07840","#f6ead8"],["#101828","#9fd8ff"],["#8a3a3a","#f6dede"],["#3a5a8a","#dce8f6"]];
 const photo = $("polPhoto");
@@ -335,6 +343,8 @@ function ensureGraph(){
   try{
     actx = new (window.AudioContext || window.webkitAudioContext)();
     const srcN = actx.createMediaElementSource(audio);
+      masterGain = actx.createGain(); masterGain.gain.value = masterLevel;
+      gComp = actx.createDynamicsCompressor(); gComp.threshold.value = -8; gComp.knee.value = 20; gComp.ratio.value = 12; gComp.attack.value = 0.003; gComp.release.value = 0.25;
     const split = actx.createChannelSplitter(2);
     const merge = actx.createChannelMerger(2);
     const mid = actx.createGain(); mid.gain.value = 0.5;
@@ -352,7 +362,7 @@ function ensureGraph(){
     mid.connect(oR1); inv.connect(oR2);
     oL1.connect(merge, 0, 0); oL2.connect(merge, 0, 0);
     oR1.connect(merge, 0, 1); oR2.connect(merge, 0, 1);
-    srcN.connect(split);
+    srcN.connect(masterGain); masterGain.connect(gComp); gComp.connect(split);
     merge.connect(actx.destination);
     analyser = actx.createAnalyser();
     analyser.fftSize = 64;
@@ -360,6 +370,20 @@ function ensureGraph(){
     merge.connect(analyser);
   }catch(e){ actx = null; analyser = null; }
 }
+/* ===== 音量增益 20261130a：×1.5 / ×2.0 双开关（互斥，默认关=原音量；接入现有音频链路） ===== */
+var gainBtns = document.querySelectorAll('.gainbtn');
+gainBtns.forEach(function(b){
+  b.addEventListener('click', function(){
+    ensureGraph();
+    if (!actx || !masterGain) return;
+    if (actx.state === 'suspended') actx.resume();
+    var wasOn = b.classList.contains('on');
+    gainBtns.forEach(function(x){ x.classList.remove('on'); });
+    if (wasOn) { masterLevel = 1; } else { b.classList.add('on'); masterLevel = parseFloat(b.getAttribute('data-g')); }
+    masterGain.gain.value = masterLevel;
+  });
+});
+
 function startSpec(){
   if(raf) return;
   const loop = ()=>{ drawSpec(); raf = requestAnimationFrame(loop); };
