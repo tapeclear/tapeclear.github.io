@@ -136,7 +136,7 @@ header .sub{font-size:11px}
 .gainbtn .gled{width:5px;height:5px;border-radius:50%;background:rgba(169,169,164,.35);transition:background .15s,box-shadow .15s;}
 .gainbtn.on{color:#e07840;box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12),0 0 6px rgba(224,120,64,.5);}
 .gainbtn.on .gled{background:#e07840;box-shadow:0 0 5px #e07840;}
-.gaincol{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:8px;}
+.gaincol{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:6px;}
 @media (pointer:coarse){.gainbtn{display:none !important;}}
 </style>
 </head>
@@ -202,8 +202,8 @@ const SONGS = (window.PLAYLIST || []).map(function(s){
         <button class="dv down" id="dLoop" title="点按 = 循环模式 · 长按 = 声道宽度"><i></i></button>
       </div>
       <div class="k-cap">&#9664; PREV &#183; NEXT &#9654;<br>&#9650; DISP &#183; LOOP &#9660;</div>
-      <button class="mini-key del-key" title="装饰键">DEL</button>
-    </div><div class="gaincol"><button type="button" class="gainbtn" data-g="1.5" title="音量增益 1.5 倍（仅电脑端显示）"><span class="gled"></span>×1.5</button><button type="button" class="gainbtn" data-g="2" title="音量增益 2 倍（仅电脑端显示）"><span class="gled"></span>×2.0</button></div>
+      <button class="mini-key del-key" title="装饰键">DEL</button><div class="gaincol"><button type="button" class="gainbtn" data-g="1.5" title="音量增益 1.5 倍（仅电脑端显示）"><span class="gled"></span>×1.5</button><button type="button" class="gainbtn" data-g="2" title="音量增益 2 倍（仅电脑端显示）"><span class="gled"></span>×2.0</button></div>
+    </div>
     <div class="grip"></div>
   </div>
 </div>
