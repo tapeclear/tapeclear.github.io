@@ -186,6 +186,13 @@
   .volbox .vlabel{font-size:10px;color:#8E74A8; font-weight:bold;}
   #volume{-webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:2px;background:rgba(142,116,168,0.3);outline:none;}
   #volume::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:18px;border-radius:2px;background:#DCDCDC;border:1px solid #999;cursor:pointer;}
+
+/* ===== 音量增益按钮 20261130a（色号取自 .pgbtn / .btn-label / .dpad-btn:active / #volume） ===== */
+.gainbtn{display:inline-flex;align-items:center;gap:4px;flex:none;background:rgba(220,168,255,.1);border:1px solid rgba(220,168,255,.4);color:#8E74A8;font-family:inherit;font-size:10px;font-weight:700;border-radius:3px;padding:3px 8px;cursor:pointer;}
+.gainbtn .gled{width:6px;height:6px;border-radius:50%;background:rgba(142,116,168,.4);transition:background .15s,box-shadow .15s;}
+.gainbtn.on{color:#DCA8FF;text-shadow:0 0 8px #DCA8FF;background:rgba(220,168,255,.25);}
+.gainbtn.on .gled{background:#DCA8FF;box-shadow:0 0 6px #DCA8FF;}
+@media (pointer:coarse){.gainbtn{display:none !important;}}
 </style>
 </head>
 <body style="visibility:hidden">
@@ -318,13 +325,13 @@
   <div class="foot">
     <div class="volbox">
       <span class="vlabel">VOL</span>
-      <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8">
+      <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8"><button type="button" class="gainbtn" data-g="1.5" title="音量增益 1.5 倍（仅电脑端显示）"><span class="gled"></span>×1.5</button><button type="button" class="gainbtn" data-g="2" title="音量增益 2 倍（仅电脑端显示）"><span class="gled"></span>×2.0</button>
     </div>
   </div>
 </div>
 
 <audio id="audio" preload="metadata"></audio>
-<script src="data.js?v=20261126a"></script>
+<script src="data.js?v=20261130a"></script>
 <script>
 (function(){
   var list = window.PLAYLIST || [];
@@ -345,7 +352,7 @@
   var currentRating = 5;
 
   /* ---------- 声场加宽（WIDE） ---------- */
-  var actx = null, widenNode = null, wideIdx = 0;
+  var actx = null, widenNode = null, wideIdx = 0, masterGain = null, gComp = null, masterLevel = 1;
   var WIDE_STEPS = [{k:1,label:'NORMAL',tag:'W:NORM'},{k:1.8,label:'WIDE',tag:'W:WIDE'},{k:2.6,label:'SUPER',tag:'W:SUPER'}];
   function ensureGraph(){
     /* 本地直接打开（file://）时浏览器不允许接音效通道，自动绕开保证出声；部署上网后自动启用 */
@@ -354,6 +361,10 @@
     try{
       actx = new (window.AudioContext || window.webkitAudioContext)();
       var srcN = actx.createMediaElementSource(audio);
+      masterGain = actx.createGain(); masterGain.gain.value = masterLevel;
+      gComp = actx.createDynamicsCompressor();
+      gComp.threshold.value = -8; gComp.knee.value = 20; gComp.ratio.value = 12;
+      gComp.attack.value = 0.003; gComp.release.value = 0.25;
       var split = actx.createChannelSplitter(2);
       var merge = actx.createChannelMerger(2);
       var mid = actx.createGain(); mid.gain.value = 0.5;
@@ -371,7 +382,7 @@
       mid.connect(oR1); inv.connect(oR2);
       oL1.connect(merge, 0, 0); oL2.connect(merge, 0, 0);
       oR1.connect(merge, 0, 1); oR2.connect(merge, 0, 1);
-      srcN.connect(split);
+      srcN.connect(masterGain); masterGain.connect(gComp); gComp.connect(split);
       merge.connect(actx.destination);
     }catch(e){ actx = null; widenNode = null; }
   }
@@ -605,7 +616,21 @@ if('mediaSession' in navigator){
     navigator.mediaSession.setActionHandler('previoustrack',function(){goPrev();});
     navigator.mediaSession.setActionHandler('nexttrack',function(){goNext(true);});
 }
-})();
+
+/* ===== 音量增益 20261130a：×1.5 / ×2.0 双开关（互斥，默认关=原音量） ===== */
+var gainBtns = document.querySelectorAll('.gainbtn');
+gainBtns.forEach(function(b){
+  b.addEventListener('click', function(){
+    ensureGraph();
+    if ((!actx || !masterGain)) return;
+    if (actx.state === 'suspended') actx.resume();
+    var wasOn = b.classList.contains('on');
+    gainBtns.forEach(function(x){ x.classList.remove('on'); });
+    if (wasOn) { masterLevel = 1; } else { b.classList.add('on'); masterLevel = parseFloat(b.getAttribute('data-g')); }
+    masterGain.gain.value = masterLevel;
+  });
+});
+  })();
 </script>
 <script>document.body.style.visibility='visible';</script>
 </body>

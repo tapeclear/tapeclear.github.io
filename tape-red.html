@@ -116,6 +116,13 @@ display:flex; align-items:center; justify-content:center; margin-bottom: 10px;
 .volbox .vlabel{font-size:10px;color:#5C5442;font-weight:900}
 #volume{-webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:2px;background:rgba(92,84,66,0.2);outline:none;}
 #volume::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:18px;border-radius:2px;background:#555;border:1px solid #222;cursor:pointer;}
+
+/* ===== 音量增益按钮 20261130a（色号取自 .pgbtn / .pill-btn.on / #volume） ===== */
+.gainbtn{display:inline-flex;align-items:center;gap:4px;flex:none;background:rgba(26,34,24,.1);border:1px solid #1A2218;color:#1A2218;font-family:inherit;font-size:10px;font-weight:700;border-radius:3px;padding:3px 8px;cursor:pointer;}
+.gainbtn .gled{width:6px;height:6px;border-radius:50%;background:rgba(92,84,66,.35);transition:background .15s,box-shadow .15s;}
+.gainbtn.on{color:#E84C46;text-shadow:0 0 5px #E84C46;}
+.gainbtn.on .gled{background:#E84C46;box-shadow:0 0 5px #E84C46;}
+@media (pointer:coarse){.gainbtn{display:none !important;}}
 </style>
 </head>
 <body style="visibility:hidden">
@@ -191,13 +198,13 @@ display:flex; align-items:center; justify-content:center; margin-bottom: 10px;
 <div class="foot">
 <div class="volbox">
 <span class="vlabel">VOL</span>
-<input type="range" id="volume" min="0" max="1" step="0.01" value="0.8">
+<input type="range" id="volume" min="0" max="1" step="0.01" value="0.8"><button type="button" class="gainbtn" data-g="1.5" title="音量增益 1.5 倍（仅电脑端显示）"><span class="gled"></span>×1.5</button><button type="button" class="gainbtn" data-g="2" title="音量增益 2 倍（仅电脑端显示）"><span class="gled"></span>×2.0</button>
 </div>
 </div>
 </div>
 </div>
 <audio id="audio" preload="metadata"></audio>
-<script src="data.js?v=20261126a"></script>
+<script src="data.js?v=20261130a"></script>
 <script>
 (function(){
 var list = window.PLAYLIST || [];
@@ -401,7 +408,7 @@ navigator.mediaSession.setActionHandler('nexttrack',function(){goNext(true);});
 
 /* ====== 音场 (WIDE) 三档：NORM → WIDE → SUPER（中/侧声道真声场加宽）====== */
 var wideLv = 0; /* 0=NORM 1=WIDE 2=SUPER */
-var wideCtx = null, wideSrc = null, widenNode = null;
+var wideCtx = null, wideSrc = null, widenNode = null, masterGain = null, gComp = null, masterLevel = 1;
 var WIDE_NAMES = ['NORM','WIDE','SUPER'];
 var WIDE_K = [1, 1.8, 2.6];
 ['click','touchstart','keydown'].forEach(function(ev){
@@ -417,6 +424,10 @@ try{
 wideCtx = new (window.AudioContext || window.webkitAudioContext)();
 if (wideCtx.resume) wideCtx.resume();
 wideSrc = wideCtx.createMediaElementSource(audio);
+      masterGain = wideCtx.createGain(); masterGain.gain.value = masterLevel;
+      gComp = wideCtx.createDynamicsCompressor();
+      gComp.threshold.value = -8; gComp.knee.value = 20; gComp.ratio.value = 12;
+      gComp.attack.value = 0.003; gComp.release.value = 0.25;
 var split = wideCtx.createChannelSplitter(2);
 var merge = wideCtx.createChannelMerger(2);
 var mid = wideCtx.createGain(); mid.gain.value = 0.5;
@@ -434,7 +445,7 @@ mid.connect(oL1); widenNode.connect(oL2);
 mid.connect(oR1); inv.connect(oR2);
 oL1.connect(merge, 0, 0); oL2.connect(merge, 0, 0);
 oR1.connect(merge, 0, 1); oR2.connect(merge, 0, 1);
-wideSrc.connect(split);
+wideSrc.connect(masterGain); masterGain.connect(gComp); gComp.connect(split);
 merge.connect(wideCtx.destination);
 }catch(e){ wideCtx = null; wideSrc = null; widenNode = null; }
 }
@@ -450,7 +461,21 @@ this.textContent = ' 声场 ' + WIDE_NAMES[wideLv];
 this.classList.toggle('on', wideLv !== 0);
 });
 
-})();
+
+/* ===== 音量增益 20261130a：×1.5 / ×2.0 双开关（互斥，默认关=原音量） ===== */
+var gainBtns = document.querySelectorAll('.gainbtn');
+gainBtns.forEach(function(b){
+  b.addEventListener('click', function(){
+    wideEnsureCtx();
+    if ((!wideCtx || !masterGain)) return;
+    if (wideCtx.state === 'suspended') wideCtx.resume();
+    var wasOn = b.classList.contains('on');
+    gainBtns.forEach(function(x){ x.classList.remove('on'); });
+    if (wasOn) { masterLevel = 1; } else { b.classList.add('on'); masterLevel = parseFloat(b.getAttribute('data-g')); }
+    masterGain.gain.value = masterLevel;
+  });
+});
+  })();
 </script>
 <script>document.body.style.visibility='visible';</script>
 </body>

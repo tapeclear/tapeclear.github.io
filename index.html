@@ -64,6 +64,7 @@ body { background:#000; }
 #backbtn { position:absolute; right:14px; bottom:16px; z-index:60; padding:11px 20px; font-size:15px; letter-spacing:2px; color:#fff; cursor:pointer; user-select:none;
   background:linear-gradient(135deg,#4a4a6e,#2a2a44); border:1px solid rgba(255,255,255,.5); border-radius:22px;
   box-shadow:0 3px 10px rgba(0,0,0,.6), inset 0 1px 2px rgba(255,255,255,.4); display:none; transition:bottom .25s ease; }
+#backbtn.topright { top:10px; bottom:auto; right:10px; padding:7px 13px; font-size:13px; letter-spacing:1px; opacity:.92; }
 #backbtn:active { filter:brightness(1.4); }
 #backbtn.lift { bottom:140px; }
 #toast { position:absolute; left:50%; top:45%; transform:translate(-50%,-50%); z-index:70; display:none;
@@ -244,7 +245,9 @@ function mountFrame(file) {
   });
 }
 function setBackLift(file) {
-  document.getElementById('backbtn').classList.toggle('lift', file === 'holo.html');
+  var b = document.getElementById('backbtn');
+  b.classList.toggle('lift', file === 'holo.html');
+  b.classList.toggle('topright', file === 'tape-red.html' || file === 'tape-purple.html' || file === 'tape-y2k.html' || file === 'pinkui.html');
 }
 function openApp(fileName, name) {
   clearTimeout(loadingTimer);
