@@ -6,9 +6,7 @@
 <title>拍立得播放器 · INSTA-50</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#0e0f12;background-image:radial-gradient(1000px 620px at 50% -10%,#1a1c22,transparent);color:#e8e6e0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px 16px 40px}
-header{text-align:center;margin-bottom:10px}
-header h1{font-size:19px;font-weight:700;letter-spacing:1px;color:#f2efe8}
+body{background:#0e0f12;background-image:radial-gradient(1000px 620px at 50% -10%,#1a1c22,transparent);color:#e8e6e0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px 40px}
 .pol{width:344px;max-width:100%}
 
 /* 相纸探出区：照片从机身顶缝"吐出" */
@@ -88,10 +86,9 @@ header h1{font-size:19px;font-weight:700;letter-spacing:1px;color:#f2efe8}
 .hint{margin-top:22px;font-size:12px;color:#8d8b85;max-width:430px;text-align:center;line-height:1.9}
 .hint b{color:#c9c6be}
 
-/* 手机窄屏适配（20261201b：删副标题后压缩上边距，整机一屏看全） */
+/* 手机窄屏适配（20261201c：删标题后整机贴顶，一屏看全） */
 @media (max-width:480px){
-  body{padding:10px 10px 12px}
-  header h1{font-size:16px}
+  body{padding:14px 10px 12px}
   .pol{width:100%;max-width:360px}
   .film-zone{height:256px;margin:0 24px}
   .pol-slot{height:8px;margin:0 24px}
@@ -158,10 +155,6 @@ const SONGS = (window.PLAYLIST || []).map(function(s){
 const USE_REAL_SPECTRUM = true;
 /* ═══════════════════ 配置区结束 ═════════════════════════ */
 </script>
-
-<header>
-  <h1>拍立得播放器 · INSTA-50</h1>
-</header>
 
 <div class="pol">
 
