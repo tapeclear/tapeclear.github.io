@@ -126,7 +126,7 @@ header .sub{margin-top:7px;font-size:13px;color:#8d8b85}
 .mgrid.arm .sk-tip{opacity:1;}
 </style>
 </head>
-<script src="data.js?v=20261201a"></script>
+<script src="data.js?v=20261201b"></script>
 <body>
 
 <script>
@@ -528,14 +528,14 @@ if('mediaSession' in navigator){
     function put(txt){ tip.style.left = px + '%'; tip.textContent = txt; }
     if(armed && ci === acell){
       au.currentTime = t;
-      put('✓ 已跳到 ' + fmt(t));
+      put('已跳到 ' + fmt(t));
       armed = false;
       clearTimeout(timer);
       setTimeout(function(){ mg.classList.remove('arm'); paint(cur(), null); }, 900);
     }else{
       armed = true; acell = ci;
       paint(cur(), ci);
-      put(fmt(t) + ' · 再点一下确认');
+      put(fmt(t));
       mg.classList.add('arm');
       clearTimeout(timer);
       timer = setTimeout(armOff, 3000);
