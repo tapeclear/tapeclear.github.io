@@ -111,10 +111,20 @@ header .sub{font-size:11px}
 .gainbtn.on .gled{background:#d0342c;box-shadow:0 0 5px #d0342c;}
 .gaincol{display:flex;flex-direction:column;gap:4px;align-items:center;margin-top:53px;}
 @media (pointer:coarse){.gainbtn{display:none !important;}}
+
+/* ===== 整机放大 20261201a：黑相机 ×1.8（仅桌面端，transform 不撑布局→零滚动） ===== */
+@media (pointer:fine){ .cam{ transform:scale(1.8); transform-origin:top center; } }
+/* 矮屏自动收紧顶部空隙（机器尺寸不变，保证 ×1.8 一丝不滚） */
+@media (pointer:fine) and (max-height:870px){
+  body{padding-top:4px;padding-bottom:12px}
+  header{margin-bottom:2px}
+  header .sub{margin-top:2px}
+  .cam{padding-bottom:2px}
+}
 </style>
 </head>
 <body>
-<script src="data.js?v=20261130a"></script>
+<script src="data.js?v=20261201a"></script>
 <script>
 /* ══════════════════════════════════════════════════
    ★ 歌曲配置区 ★

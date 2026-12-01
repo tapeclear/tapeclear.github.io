@@ -118,9 +118,15 @@ header .sub{margin-top:7px;font-size:13px;color:#8d8b85}
 .gainbtn.on .gled{background:#e2cb9d;box-shadow:0 0 5px #e2cb9d;}
 .gainrow{display:inline-flex;gap:6px;align-items:center;margin-right:8px;}
 @media (pointer:coarse){.gainbtn{display:none !important;}}
+
+/* ===== 点击跳转进度 20261201a（外观零改动：原格原尺寸，仅加交互与预览态） ===== */
+.mgrid{pointer-events:auto;cursor:pointer;position:relative;padding:10px 0;margin:-10px 0;}
+.mgrid i.pre{background:#fffbe8;box-shadow:0 0 5px rgba(255,251,232,.8);}
+.mgrid .sk-tip{position:absolute;top:-27px;transform:translateX(-50%);background:#0d160b;border:1px solid rgba(185,225,79,.5);color:#e6ffb0;font-size:11px;padding:2px 8px;border-radius:4px;opacity:0;white-space:nowrap;font-family:inherit;z-index:5;pointer-events:none;}
+.mgrid.arm .sk-tip{opacity:1;}
 </style>
 </head>
-<script src="data.js?v=20261130a"></script>
+<script src="data.js?v=20261201a"></script>
 <body>
 
 <script>
@@ -481,6 +487,61 @@ if('mediaSession' in navigator){
   navigator.mediaSession.setActionHandler('previoustrack', function(){ step(-1, true); });
   navigator.mediaSession.setActionHandler('nexttrack', function(){ step(1, true); });
 }
+</script>
+
+<script>
+/* ===== 点击跳转进度 20261201a：两段确认防误触（点一下只预览，再点同一格才跳；3秒作废） ===== */
+(function(){
+  var mg = document.getElementById('mGrid');
+  if(!mg) return;
+  var cells = Array.prototype.slice.call(mg.children);
+  var N = cells.length;
+  if(!N) return;
+  var tip = document.createElement('div');
+  tip.className = 'sk-tip';
+  mg.appendChild(tip);
+  var au = (typeof audio !== 'undefined') ? audio : null;
+  if(!au) return;
+  function fmt(t){
+    t = Math.max(0, Math.round(t||0));
+    return String(Math.floor(t/60)).padStart(2,"0") + ":" + String(t%60).padStart(2,"0");
+  }
+  function dur(){ return (au && isFinite(au.duration) && au.duration > 0) ? au.duration : 0; }
+  function cur(){ var d = dur(); return d ? Math.min(N, Math.max(0, Math.round(au.currentTime/d*N))) : 0; }
+  function paint(p, preTo){
+    cells.forEach(function(c,i){
+      c.classList.remove('pre');
+      if(i < p){ c.classList.add('fill'); } else { c.classList.remove('fill'); }
+      if(preTo !== null && i >= p && i <= preTo){ c.classList.add('pre'); }
+    });
+  }
+  function armOff(){ armed = false; mg.classList.remove('arm'); paint(cur(), null); }
+  var armed = false, acell = -1, timer = null;
+  mg.addEventListener('click', function(e){
+    var d = dur();
+    if(!d) return;
+    var r = mg.getBoundingClientRect();
+    if(!r.width) return;
+    var ci = Math.min(N-1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * N)));
+    var t = Math.min(d - 0.3, (ci+1)/N * d);
+    var px = Math.min(76, Math.max(24, (ci+0.5)/N*100));
+    function put(txt){ tip.style.left = px + '%'; tip.textContent = txt; }
+    if(armed && ci === acell){
+      au.currentTime = t;
+      put('✓ 已跳到 ' + fmt(t));
+      armed = false;
+      clearTimeout(timer);
+      setTimeout(function(){ mg.classList.remove('arm'); paint(cur(), null); }, 900);
+    }else{
+      armed = true; acell = ci;
+      paint(cur(), ci);
+      put(fmt(t) + ' · 再点一下确认');
+      mg.classList.add('arm');
+      clearTimeout(timer);
+      timer = setTimeout(armOff, 3000);
+    }
+  });
+})();
 </script>
 </body>
 </html>

@@ -138,9 +138,24 @@ header .sub{font-size:11px}
 .gainbtn.on .gled{background:#e07840;box-shadow:0 0 5px #e07840;}
 .gaincol{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:6px;}
 @media (pointer:coarse){.gainbtn{display:none !important;}}
+
+/* ===== 整机放大 20261201a：尼康 ×1.8（仅桌面端；缩整机 .cam 含顶板底座） ===== */
+@media (pointer:fine){
+  .cam{ transform:scale(1.8); transform-origin:top center; }
+  body{padding-top:8px}
+  header{margin-bottom:6px}
+  .hint{display:none}
+  header .sub::after{content:" · ON 拨杆重播开机动画（闪光灯弹出）"}
+}
+/* 矮屏再收紧顶部，保证 ×1.8 零滚动（实测 797/800） */
+@media (pointer:fine) and (max-height:870px){
+  body{padding-top:2px}
+  header{margin-bottom:2px}
+  header .sub{margin-top:0}
+}
 </style>
 </head>
-<script src="data.js?v=20261130a"></script>
+<script src="data.js?v=20261201a"></script>
 <body>
 <script>
 /* ══════════════════════════════════════════════════
