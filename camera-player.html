@@ -79,7 +79,9 @@ header .sub{margin-top:7px;font-size:13px;color:#8d8b85}
 body{padding:20px 8px 44px}
 header h1{font-size:16px}
 header .sub{font-size:11px}
-.cam{width:100%}
+.cam{width:100%;margin:auto 0}
+/* 20261202b：手机端居中 + 贴地影（A 版）——机器坐正，底部一圈淡椭圆暗影 */
+.cam::after{content:"";display:block;width:58%;height:16px;margin:16px auto 0;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.62),rgba(0,0,0,0) 72%)}
 .cam-top{padding:12px 10px 10px;gap:8px}
 .cam-pwr{width:22px;height:30px;font-size:7px}
 .cam-shutter{width:44px;height:44px}
