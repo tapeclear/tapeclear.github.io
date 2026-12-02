@@ -65,6 +65,7 @@ body { background:#000; }
   background:linear-gradient(135deg,#4a4a6e,#2a2a44); border:1px solid rgba(255,255,255,.5); border-radius:22px;
   box-shadow:0 3px 10px rgba(0,0,0,.6), inset 0 1px 2px rgba(255,255,255,.4); display:none; transition:bottom .25s ease; }
 #backbtn.topright { top:10px; bottom:auto; right:10px; padding:7px 13px; font-size:13px; letter-spacing:1px; opacity:.92; }
+#backbtn.sm { top:8px; bottom:auto; right:8px; padding:5px 11px; font-size:11px; letter-spacing:1px; opacity:.9; }
 #backbtn:active { filter:brightness(1.4); }
 #backbtn.lift { bottom:140px; }
 #toast { position:absolute; left:50%; top:45%; transform:translate(-50%,-50%); z-index:70; display:none;
@@ -248,6 +249,8 @@ function setBackLift(file) {
   var b = document.getElementById('backbtn');
   b.classList.toggle('lift', file === 'holo.html');
   b.classList.toggle('topright', file === 'tape-red.html' || file === 'tape-purple.html' || file === 'tape-y2k.html' || file === 'pinkui.html');
+  /* 20261202a：拍立得返回键也放右上，且用更小的 sm 款（避免盖住底部操作注释行） */
+  b.classList.toggle('sm', file === 'polaroid-player.html');
 }
 function openApp(fileName, name) {
   clearTimeout(loadingTimer);
